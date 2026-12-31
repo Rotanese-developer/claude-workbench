@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Safety rule for the browser: run only this app's own code, and talk only to GitHub. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Claude workbench</title>
+<meta name="description" content="Learn what Claude can do, one small project at a time. Works offline from your iPhone's Home Screen.">
+<meta name="theme-color" content="#04060b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Workbench">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<!--SCREENS-->
+<header id="top"><div class="in"><b>Claude workbench</b><button id="save" aria-label="Saving and backup"><i></i><span>Saved here</span></button></div></header>
+<main class="in">
+  <section id="v-home" role="tabpanel" aria-labelledby="t-home"></section>
+  <section id="v-lab" role="tabpanel" aria-labelledby="t-lab" hidden></section>
+  <section id="v-abilities" role="tabpanel" aria-labelledby="t-abilities" hidden></section>
+  <section id="v-ideas" role="tabpanel" aria-labelledby="t-ideas" hidden></section>
+  <section id="v-prompts" role="tabpanel" aria-labelledby="t-prompts" hidden></section>
+</main>
+<nav id="tabs"><div class="in" role="tablist" aria-label="Sections">
+  <button role="tab" id="t-home" data-v="home"><svg viewBox="0 0 24 24"><path d="M4 11L12 4L20 11V20H14V14H10V20H4Z"/></svg>Home</button>
+  <button role="tab" id="t-lab" data-v="lab"><svg viewBox="0 0 24 24"><path d="M9 3H15M10 3V9L4.5 19Q4 21 6 21H18Q20 21 19.5 19L14 9V3M7.5 15H16.5"/></svg>Lab</button>
+  <button role="tab" id="t-abilities" data-v="abilities"><svg viewBox="0 0 24 24"><path d="M14 6L18 2.5L21.500 6L18 10ZM14.500 9.500L5 19M3 17L7 21M5 5L9 9M3 4L5 2L9.500 6.500"/></svg>Abilities</button>
+  <button role="tab" id="t-ideas" data-v="ideas"><svg viewBox="0 0 24 24"><path d="M9 18H15M10 21H14M12 3A6 6 0 0 0 8.500 14Q9 14.500 9 15.500H15Q15 14.500 15.500 14A6 6 0 0 0 12 3Z"/></svg>Ideas</button>
+  <button role="tab" id="t-prompts" data-v="prompts"><svg viewBox="0 0 24 24"><path d="M4 5H20V16H12L7 20V16H4ZM8 9H16M8 12H13"/></svg>Prompts</button>
+</div></nav>
+<dialog id="sheet" aria-labelledby="sheet-h"></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<!--/SCREENS-->
+</body>
+</html>
