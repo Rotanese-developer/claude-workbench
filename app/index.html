@@ -22,7 +22,7 @@
 </head>
 <body>
 <!--SCREENS-->
-<header id="top"><div class="in"><b>Claude workbench</b><button id="save" aria-label="Saving and backup"><i></i><span>Saved here</span></button></div></header>
+<header id="top"><div class="in"><b>Claude workbench</b><button id="save" aria-label="Saving and backup"><i></i><span>Saved here</span></button></div><div id="news" role="status" hidden></div></header>
 <main class="in">
   <section id="v-home" role="tabpanel" aria-labelledby="t-home"></section>
   <section id="v-lab" role="tabpanel" aria-labelledby="t-lab" hidden></section>
@@ -37,7 +37,7 @@
   <button role="tab" id="t-ideas" data-v="ideas"><svg viewBox="0 0 24 24"><path d="M9 18H15M10 21H14M12 3A6 6 0 0 0 8.500 14Q9 14.500 9 15.500H15Q15 14.500 15.500 14A6 6 0 0 0 12 3Z"/></svg>Ideas</button>
   <button role="tab" id="t-prompts" data-v="prompts"><svg viewBox="0 0 24 24"><path d="M4 5H20V16H12L7 20V16H4ZM8 9H16M8 12H13"/></svg>Prompts</button>
 </div></nav>
-<dialog id="sheet" aria-labelledby="sheet-h"></dialog>
+<dialog id="sheet" aria-labelledby="sheet-h"><div id="sheet-in"></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <!--/SCREENS-->
 </body>

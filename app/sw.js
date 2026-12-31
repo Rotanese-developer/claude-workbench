@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the phone, so it opens with no internet. Your data is not kept here.
 // The next two lines are written by tools/stamp.mjs. Do not edit them by hand.
-const VERSION = 'b8b355e6eeee';
+const VERSION = 'f9961d184c9f';
 const FILES = ["./","./css/app.css","./fonts/OFL.txt","./fonts/barlow-condensed-700.woff2","./icons/icon-180.png","./icons/icon-192.png","./icons/icon-512.png","./index.html","./js/content.js","./js/core.js","./js/main.js","./js/store.js","./js/sync.js","./manifest.webmanifest"];
 
 const CACHE = 'workbench-' + VERSION;

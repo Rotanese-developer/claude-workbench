@@ -123,3 +123,49 @@ test('fast double taps and jumping between screens do no harm', async () => {
   const { page, errors, done } = await phone(); for (let i = 0; i < 3; i++) for (const v of ['lab', 'home', 'ideas', 'prompts', 'abilities']) await page.evaluate((v) => { const t = document.querySelector('#t-' + v); t.click(); t.click(); }, v);
   await page.tap('#t-abilities'); await page.dblclick('[data-tried=doc]'); assert.equal(await page.isChecked('[data-tried=doc]'), false); await page.check('[data-tried=doc]'); await page.fill('#note-doc', 'x'.repeat(4000)); assert.deepEqual(errors, []); await done();
 });
+
+const seen = (page, sel) => page.evaluate((sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return false; const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && e.contains(top); }, sel);
+test('undoing a reset keeps old edits and newer typing, even after leaving the screen', async () => {
+  const { page, done } = await phone(); const finder = async () => { await page.tap('#t-ideas'); };
+  await finder(); await page.tap('[data-ideatab=finder]'); await page.fill('#f-budget', 'Twenty dollars'); await page.tap('[data-reset]'); await page.fill('#f-skills', 'New skill');
+  await page.tap('#t-home'); await finder(); assert.match(await page.innerText('[data-reset]'), /Undo/); await page.tap('[data-reset]');
+  assert.equal(await page.inputValue('#f-budget'), 'Twenty dollars'); assert.equal(await page.inputValue('#f-skills'), 'New skill'); await done();
+});
+test('messages can be seen on top of the backup screen', async () => {
+  const { page, done } = await phone(); await page.tap('#save'); await page.tap('[data-import]'); assert.ok(await seen(page, '#toast')); await page.tap('[data-export]'); await until(async () => /Apple Notes/.test(await page.innerText('#toast')), 'copied'); assert.ok(await seen(page, '#toast'));
+  assert.ok(!(await page.innerText('#toast')).includes('Open Claude')); await page.tap('[data-close]'); await page.tap('#t-lab'); await page.tap('[data-place=all]'); await page.evaluate(() => { document.querySelector('.lab').open = true; }); await page.tap('.lab [data-copy]'); await until(() => seen(page, '#toast'), 'message on the page'); await done();
+});
+test('when copying is refused, the text is shown and selected', async () => {
+  const { page, done } = await phone(); await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); document.execCommand = () => false; });
+  await page.tap('#t-abilities'); await page.tap('[data-copy=ap-doc]'); await until(async () => (await page.evaluate(() => getSelection().toString())).startsWith('Make me a doc'), 'selected prompt');
+  await page.tap('#save'); await page.tap('[data-export]'); await until(() => page.isVisible('#mycopy'), 'shown data'); assert.match(await page.evaluate(() => getSelection().toString()), /"items"/); await done();
+});
+test('an expired key can be replaced', async () => {
+  const gh = new FakeGitHub(), { page, done } = await phone({ gh }); await connect(page); await until(() => page.isVisible('[data-savenow]'), 'connected'); gh.token = 'fresh'; await page.tap('[data-savenow]'); await until(async () => /expired/.test(await page.innerText('#sheet-status')), 'expired');
+  await page.tap('[data-newkey]'); await page.fill('#g-key', 'fresh'); await page.tap('#g-go'); await until(async () => (await page.innerText('#save')) === 'Backed up', 'working again', ); await done();
+});
+test('a newer note from another device is not overwritten by old text on screen', async () => {
+  const gh = new FakeGitHub(), { page, done } = await phone({ gh }); await page.tap('#t-abilities'); await page.check('[data-tried=doc]'); await page.fill('#note-doc', 'old'); await connect(page); await until(() => page.isVisible('[data-savenow]'), 'connected'); await page.tap('[data-close]');
+  await page.focus('#note-doc'); const f = JSON.parse(gh.files['workbench.json']); f.items['n:doc'] = { v: 'newer from laptop', t: Date.now() + 5000 }; gh.files['workbench.json'] = JSON.stringify(f);
+  await page.evaluate(() => dispatchEvent(new Event('online'))); await until(async () => (await page.inputValue('#note-doc')) === 'newer from laptop', 'the newer text'); await page.focus('#note-doc'); await page.keyboard.press('End'); await page.keyboard.type('!');
+  await until(() => gh.state()['n:doc'].v === 'newer from laptop!', 'both kept'); await done();
+});
+test('replacing a prompt or a project can be undone', async () => {
+  const { page, done } = await phone(); await page.tap('#t-prompts'); await page.fill('#m-goal', 'My own goal'); await page.tap('[data-preset="1"]'); await page.tap('[data-undo]'); assert.equal(await page.inputValue('#m-goal'), 'My own goal');
+  await page.tap('[data-clear]'); await page.tap('[data-undo]'); assert.equal(await page.inputValue('#m-goal'), 'My own goal');
+  await page.tap('#t-home'); await page.tap('[data-start=paper]'); await page.evaluate(() => { document.querySelector('#lab-share').open = true; }); await page.tap('[data-start=share]'); await page.tap('[data-undo]'); await page.tap('#t-home'); assert.match(await page.innerText('.card.now'), /Draw a game/); await done();
+});
+test('search looks everywhere, understands plurals and finds Lab projects', async () => {
+  const { page, done } = await phone(); await page.tap('[data-tool=learn]'); assert.equal(await page.locator('#abil .card').count(), 5); await page.tap('#t-home'); await page.tap('#t-abilities'); assert.equal(await page.locator('#abil .card').count(), 28);
+  await page.tap('[data-fam=learn]'); await page.fill('#q', 'email'); assert.ok(await page.locator('#abil .card').count() > 0); await page.fill('#q', 'make slides'); assert.ok(await page.locator('#ab-slides').count()); await page.fill('#q', 'minecraft'); await page.tap('#alsolab [data-lab=minecraft]'); assert.ok(await page.isVisible('#lab-minecraft[open]')); await done();
+});
+test('a note on Home opens its card, and disconnecting during a save stays disconnected', async () => {
+  const gh = new FakeGitHub(), { page, done } = await phone({ gh }); await page.tap('#t-abilities'); await page.check('[data-tried=voice]'); await page.fill('#note-voice', 'good'); await page.tap('#t-home'); await page.tap('[data-opennote=voice]'); assert.ok(await page.isVisible('#ab-voice'));
+  await connect(page); await until(() => page.isVisible('[data-savenow]'), 'connected'); await page.evaluate(() => { document.querySelector('[data-savenow]').click(); document.querySelector('[data-off]').click(); }); await page.waitForTimeout(500); assert.equal(await page.innerText('#save'), 'Saved here'); await done();
+});
+test('a new version waits for your tap, stays visible, and then opens', async () => {
+  const { page, errors, done } = await phone({ sw: true }); await page.evaluate(() => navigator.serviceWorker.ready); await page.reload();
+  const { default: fs } = await import('node:fs'); const f = new URL('../../app/sw.js', import.meta.url), old = fs.readFileSync(f, 'utf8');
+  try { fs.writeFileSync(f, old.replace(/VERSION = '\w+'/, "VERSION = 'test123'")); await page.evaluate(async () => (await navigator.serviceWorker.ready).update()); await until(() => page.isVisible('#news'), 'the notice'); await page.tap('#t-lab'); await page.tap('[data-place=all]'); assert.ok(await seen(page, '#news')); await page.tap('[data-update]'); await until(() => page.evaluate(async () => (await caches.keys()).join() === 'workbench-test123').catch(() => false), 'the new version'); await until(() => page.isHidden('#news').catch(() => false), 'the notice to go'); assert.deepEqual(errors, []); } finally { fs.writeFileSync(f, old); }
+  await done();
+});

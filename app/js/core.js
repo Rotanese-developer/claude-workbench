@@ -15,7 +15,11 @@ const isItem = (x) => !!x && typeof x === 'object' && 'v' in x && Number.isFinit
 /** Turns saved text back into data. Returns null when it is damaged, so nobody overwrites it by accident. */
 export function parse(text) {
   let d;
-  try { d = JSON.parse(text); } catch { return null; }
+  try {
+    d = JSON.parse(text);
+  } catch {
+    return null;
+  }
   if (!d || d.v !== 1 || !d.items || typeof d.items !== 'object' || Array.isArray(d.items)) return null;
   const items = {};
   for (const [k, x] of Object.entries(d.items)) if (isItem(x) && k !== '__proto__') items[k] = { v: x.v, t: x.t };
@@ -40,17 +44,19 @@ export function put(state, key, value, now = Date.now()) {
 export function merge(a, b) {
   const out = empty();
   for (const k of new Set([...Object.keys(a.items), ...Object.keys(b.items)])) {
-    const x = a.items[k], y = b.items[k];
-    out.items[k] = !y ? x : !x ? y : x.t !== y.t ? (x.t > y.t ? x : y) : (JSON.stringify(x.v) >= JSON.stringify(y.v) ? x : y);
+    const x = a.items[k],
+      y = b.items[k];
+    out.items[k] = !y ? x : !x ? y : x.t !== y.t ? (x.t > y.t ? x : y) : JSON.stringify(x.v) >= JSON.stringify(y.v) ? x : y;
   }
   return out;
 }
 
 /** Notes, newest first. */
-export const notes = (state) => Object.entries(state.items)
-  .filter(([k, x]) => k.startsWith('n:') && typeof x.v === 'string' && x.v.trim())
-  .map(([k, x]) => ({ id: k.slice(2), text: x.v, t: x.t }))
-  .sort((a, b) => b.t - a.t);
+export const notes = (state) =>
+  Object.entries(state.items)
+    .filter(([k, x]) => k.startsWith('n:') && typeof x.v === 'string' && x.v.trim())
+    .map(([k, x]) => ({ id: k.slice(2), text: x.v, t: x.t }))
+    .sort((a, b) => b.t - a.t);
 
 const LEFT_BLANK = '(left blank, please make a reasonable guess and tell me what it is)';
 /** Puts your answers into the {{blanks}} of a prompt. */
@@ -64,6 +70,13 @@ export function makePrompt(m, shapes, moves) {
     t(m.ctx) && 'What you should know: ' + t(m.ctx),
     t(m.mat) && 'I’m giving you: ' + t(m.mat),
     shapes[m.sh] && (m.sh === shapes.length - 1 ? 'Work with me one question at a time.' : 'Give it to me as ' + shapes[m.sh] + '.'),
-    m.mv?.length && 'How to work:\n' + m.mv.filter((i) => moves[i]).map((i) => '- ' + moves[i][1]).join('\n'),
-  ].filter(Boolean).join('\n\n');
+    m.mv?.length &&
+      'How to work:\n' +
+        m.mv
+          .filter((i) => moves[i])
+          .map((i) => '- ' + moves[i][1])
+          .join('\n'),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 }

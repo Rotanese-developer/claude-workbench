@@ -4,7 +4,7 @@ import { github, syncOnce, checkRepo } from '../../app/js/sync.js';
 import { empty, put, get, toText, parse } from '../../app/js/core.js';
 import { FakeGitHub } from '../fake-github.mjs';
 
-const phone = () => { const p = { s: empty(), m: {}, personalText: null }; p.box = { state: () => p.s, setState: (s) => { p.s = s; }, personal: (t) => { p.personalText = t; }, marks: () => p.m, setMarks: (m) => { p.m = m; } }; return p; };
+const phone = () => { const p = { s: empty(), m: {}, personalText: null }; p.box = { state: () => p.s, setState: (s) => { p.s = s; }, personal: (t) => { try { JSON.parse(t); } catch { return false; } p.personalText = t; }, marks: () => p.m, setMarks: (m) => { p.m = m; } }; return p; };
 const client = (gh, token = 'good') => github({ owner: 'me', repo: 'data', token }, gh.fetch);
 const kind = (k) => (e) => e.kind === k;
 
@@ -49,4 +49,13 @@ test('a public or read-only repository is refused', async () => {
   await assert.rejects(checkRepo(client(new FakeGitHub({}, { isPrivate: false }))), kind('public'));
   await assert.rejects(checkRepo(client(new FakeGitHub({}, { push: false }))), kind('auth'));
   await checkRepo(client(new FakeGitHub()));
+});
+test('a mistake in personal.json is reported, and notes are still saved', async () => {
+  const gh = new FakeGitHub({ 'personal.json': '{"a":1,}' }), p = phone(); put(p.s, 'n:a', 'x', 1);
+  assert.deepEqual(await syncOnce(client(gh), p.box), { personalBroken: true }); assert.equal(gh.state()['n:a'].v, 'x');
+  gh.files['personal.json'] = '{"a":1}'; assert.deepEqual(await syncOnce(client(gh), p.box), { personalBroken: false });
+});
+test('a repository that became public later gets nothing new', async () => {
+  const gh = new FakeGitHub(), p = phone(); put(p.s, 'n:a', '1', 1); await syncOnce(client(gh), p.box);
+  gh.isPrivate = false; put(p.s, 'n:a', 'secret', 2); await assert.rejects(syncOnce(client(gh), p.box), kind('public')); assert.equal(gh.state()['n:a'].v, '1');
 });
